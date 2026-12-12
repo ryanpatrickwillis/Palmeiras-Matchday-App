@@ -33,3 +33,19 @@ preserve local records.
 BRANDING
 - palmeiras-badge.jpg is the supplied Mickleover FC Palmeiras club badge.
 - The same badge is used for the app header, match graphic and home-screen icons.
+
+VERSION 5 FIXES
+- Match graphic includes every player with a goal or assist; larger contribution lists use two columns so a seventh player, including a goalkeeper assist, is not omitted.
+- In 2 x 20 matches, the clock no longer auto-stops at 20:00 or 40:00. Coach ends each half/full time manually; the next half resets the period clock while player playing-time totals continue accumulating.
+- 4 x 10 quarter timing remains automatic and unchanged.
+
+
+VERSION 6 – MATCH GRAPHICS AND HISTORY
+- The exported graphic combines the final score, Player of the Match and full match contributions in one image.
+- The contributions panel grows vertically to fit every player with a goal or assist and separately lists opposition own goals and Palmeiras own goals conceded. No fixed row limit or overlapping labels.
+- Completed match graphics are saved as compressed JPEGs in each local match-history record.
+- History includes a graphic preview and REBUILD GRAPHIC action. Rebuild uses the saved match events, score, opposition, POTM and player-name snapshot.
+- Player names are snapshotted at kick-off so historical records remain correctly labelled after squad edits.
+- All periods are coach-controlled: the clock can run beyond 20/40 or 10-minute period targets. Tap END PERIOD manually; the next period clock resets to zero while match elapsed and player playing-time totals remain aggregated.
+- Existing Palmeiras squad, badge, double-sub default, single-sub option, history deletion and CSV export are retained.
+- Match data and saved images remain local to this browser/device.

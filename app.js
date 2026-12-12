@@ -22,7 +22,17 @@ try{
 }catch(err){data={roster:defaultRoster(),history:[]};}
 const goalkeeperId=()=>m?.keeperId||startingKeeperId;
 let format=2,startingKeeperId=data.roster.find(p=>p.name==='Lane')?.id||data.roster[0]?.id,starters=data.roster.filter(p=>p.id!==startingKeeperId).slice(0,4).map(p=>p.id),m=null,interval=null,modalAction=null;
-const save=()=>{try{localStorage.setItem('palmeiras-matchday-v1',JSON.stringify(data))}catch(e){alert('Could not save data. Please check iPhone storage settings.')}};
+const save=()=>{
+  // If storage is full, drop the oldest saved previews (they can be rebuilt) and retry.
+  for(;;){
+    try{localStorage.setItem('palmeiras-matchday-v1',JSON.stringify(data));return}
+    catch(e){
+      const old=[...data.history].reverse().find(h=>h.graphicData);
+      if(!old){alert('Could not save data. Please check iPhone storage settings.');return}
+      delete old.graphicData;delete old.graphicUpdatedAt;
+    }
+  }
+};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const person=id=>data.roster.find(p=>String(p.id)===String(id)),pname=id=>m?.playerNames?.[String(id)]||person(id)?.name||'Unknown';
 const historyName=(fixture,id)=>fixture?.playerNames?.[String(id)]||data.roster.find(p=>String(p.id)===String(id))?.name||'Unknown';
@@ -97,68 +107,147 @@ $('subs').onclick=()=>{
   draw();
 };
 $('undo').onclick=()=>{if(!m.events.length)return;let e=m.events.pop();if(e.type==='for')m.score=Math.max(0,m.score-1);if(e.type==='against')m.against=Math.max(0,m.against-1);if(e.type==='sub'){m.active=e.before;m.keeperId=e.beforeKeeper||m.keeperId;}renderLive()};
-$('complete').onclick=async()=>{if(!m||m.status==='completed')return;try{m.potm=$('potm').value||data.roster[0]?.id||null;m.status='completed';m.running=false;clearInterval(interval);interval=null;data.history.unshift(JSON.parse(JSON.stringify(m)));$('live').classList.add('hidden');$('postmatch').classList.remove('hidden');$('final-score').textContent=m.score+' – '+m.against;$('final-opponent').textContent='vs '+m.opponent+' • '+m.date;$('final-potm').textContent=pname(m.potm);try{await drawPoster();storeHistoryGraphic(0)}catch(err){console.error('Poster render failed',err);drawPosterFallback();storeHistoryGraphic(0)}save();renderHistory()}catch(err){console.error('Complete match failed',err);save();alert('The match was saved if possible, but the summary screen failed. Your match is still in History. Please reload the app.')}};
-async function drawPoster(){
-  const c=$('poster'),x=c.getContext('2d'),W=1080;
-  const goalEvents=(m.events||[]).filter(e=>e.type==='for'),stats=new Map();
-  goalEvents.forEach(e=>{
-    if(e.scorer){const k=String(e.scorer);if(!stats.has(k))stats.set(k,{id:k,name:pname(k),goals:0,assists:0});stats.get(k).goals++}
-    if(e.assister){const k=String(e.assister);if(!stats.has(k))stats.set(k,{id:k,name:pname(k),goals:0,assists:0});stats.get(k).assists++}
-  });
-  const entries=[...stats.values()].sort((a,b)=>b.goals-a.goals||b.assists-a.assists||a.name.localeCompare(b.name));
-  const ownFor=goalEvents.filter(e=>e.ownGoal).length;
-  const ownAgainst=(m.events||[]).filter(e=>e.type==='against'&&/OWN GOAL/i.test((e.label||'')+' '+(e.detail||''))).length;
-  const ownRows=[];
-  if(ownFor)ownRows.push({label:'OPPOSITION OWN GOALS',count:ownFor,kind:'for'});
-  if(ownAgainst)ownRows.push({label:'PALMEIRAS OWN GOALS CONCEDED',count:ownAgainst,kind:'against'});
-  const rowH=72,headerH=112,contribRows=entries.length+ownRows.length;
-  const contribH=Math.max(230,headerH+Math.max(1,contribRows)*rowH+34);
-  const headerY=34,scoreY=300,scoreH=310,potmY=640,potmH=150,contribY=820;
-  const H=contribY+contribH+54;c.width=W;c.height=H;
-  const rr=(ctx,x0,y0,w,h,r,fill,stroke)=>{ctx.beginPath();ctx.moveTo(x0+r,y0);ctx.arcTo(x0+w,y0,x0+w,y0+h,r);ctx.arcTo(x0+w,y0+h,x0,y0+h,r);ctx.arcTo(x0,y0+h,x0,y0,r);ctx.arcTo(x0,y0,x0+w,y0,r);ctx.closePath();if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=2;ctx.stroke()}};
-  const fit=(text,max,font,size,min=18)=>{let n=size;do{x.font=`900 ${n}px ${font}`;if(x.measureText(text).width<=max)break;n-=2}while(n>min);return n};
-  const bg=x.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#15151b');bg.addColorStop(1,'#08080c');x.fillStyle=bg;x.fillRect(0,0,W,H);
-  x.save();x.globalAlpha=.16;for(let y=0;y<H;y+=140){x.fillStyle=(y/140)%2?'#a51225':'#292930';x.fillRect(0,y,W,70)}x.restore();
-  // Pitch-line detailing sits behind the report cards.
-  x.save();x.strokeStyle='rgba(255,255,255,.13)';x.lineWidth=4;x.strokeRect(36,scoreY-18,W-72,H-scoreY-18-24);x.beginPath();x.moveTo(36,Math.round((scoreY+H)/2));x.lineTo(W-36,Math.round((scoreY+H)/2));x.stroke();x.beginPath();x.arc(W/2,Math.round((scoreY+H)/2),125,0,Math.PI*2);x.stroke();x.restore();
-  // Club header with badge space on the left.
-  rr(x,36,headerY,W-72,220,28,'#101015','#8e2632');
-  x.fillStyle='#ed293d';x.textAlign='left';x.font='900 28px Arial';x.fillText('MICKLEOVER FC  •  JUNIORS',300,headerY+62);
-  x.fillStyle='#fff';x.font='1000 76px Arial';x.fillText('PALMEIRAS',300,headerY+145);
-  x.fillStyle='#ff4657';x.font='900 26px Arial';x.fillText('MATCHDAY  •  FULL TIME',302,headerY+188);
-  x.fillStyle='#c4c4cd';x.textAlign='right';x.font='700 22px Arial';x.fillText((m.date||'')+(m.kickoff?'  •  KO '+m.kickoff:''),W-72,headerY+190);
-  // Score panel.
-  rr(x,58,scoreY,W-116,scoreH,30,'rgba(10,10,15,.96)','#d12a3c');
-  x.textAlign='center';x.fillStyle='#ff4657';x.font='900 25px Arial';x.fillText('FULL TIME',W/2,scoreY+52);
-  x.textAlign='left';const leftName='PALMEIRAS',rightName=String(m.opponent||'OPPOSITION').toUpperCase();
-  x.fillStyle='#fff';x.font=`900 ${fit(leftName,390,'Arial',42)}px Arial`;x.fillText(leftName,112,scoreY+118);
-  x.textAlign='right';x.fillStyle='#d0d0d8';x.font=`900 ${fit(rightName,390,'Arial',36)}px Arial`;x.fillText(rightName,W-112,scoreY+118);
-  x.textAlign='center';x.fillStyle='#ff4657';x.font='1000 156px Arial';x.fillText(String(m.score),350,scoreY+270);
-  x.fillStyle='#fff';x.font='900 72px Arial';x.fillText('–',540,scoreY+252);
-  x.fillStyle='#ff4657';x.font='1000 156px Arial';x.fillText(String(m.against),730,scoreY+270);
-  // Player of the Match sits immediately beneath the score, in the same export.
-  rr(x,58,potmY,W-116,potmH,26,'#e3263d','#ff6877');
-  x.textAlign='center';x.fillStyle='#160b0e';x.font='900 27px Arial';x.fillText('🏆  PLAYER OF THE MATCH',W/2,potmY+54);
-  const potmName=String(pname(m.potm)||'').toUpperCase();x.fillStyle='#111116';x.font=`1000 ${fit(potmName,850,'Arial',58,28)}px Arial`;x.fillText(potmName,W/2,potmY+119);
-  // Contributions section expands vertically to fit every player and own-goal entry.
-  rr(x,58,contribY,W-116,contribH,28,'rgba(12,12,17,.97)','#71303a');
-  x.textAlign='left';x.fillStyle='#ff5364';x.font='900 38px Arial';x.fillText('MATCH CONTRIBUTIONS',96,contribY+68);
-  x.textAlign='right';x.fillStyle='#aeb0bb';x.font='700 20px Arial';x.fillText('GOALS  /  ASSISTS',W-96,contribY+66);
-  let rowIndex=0;
-  const drawRow=(name,goalText,assistText,tag)=>{
-    const y=contribY+headerH+rowIndex*rowH;rowIndex++;
-    rr(x,88,y,W-176,58,13,'rgba(255,255,255,.075)','rgba(255,255,255,.12)');
-    x.textAlign='left';x.fillStyle=tag?'#ffbd68':'#fff';x.font=`800 ${fit(name,440,'Arial',30,20)}px Arial`;x.fillText(name,112,y+38);
-    x.textAlign='right';let right='';if(goalText)right+=goalText;if(assistText)right+=(right?'     ':'')+assistText;
-    x.fillStyle=tag?'#ffbd68':'#ff5364';x.font='900 26px Arial';x.fillText(right,W-112,y+38);
-  };
-  if(!entries.length&&!ownRows.length){drawRow('No Palmeiras contributions recorded','','','')}
-  entries.forEach(v=>drawRow(v.name,v.goals?`⚽ ${v.goals} ${v.goals===1?'GOAL':'GOALS'}`:'',v.assists?`✦ ${v.assists} ${v.assists===1?'ASSIST':'ASSISTS'}`:'',''));
-  ownRows.forEach(v=>drawRow(v.label,`${v.count} ${v.count===1?'GOAL':'GOALS'}`,'','own'));
-  // Draw the Palmeiras badge last so it is guaranteed to be present before saving.
-  await new Promise(resolve=>{const badge=new Image();badge.onload=()=>{x.save();x.beginPath();x.arc(170,headerY+110,94,0,Math.PI*2);x.clip();x.drawImage(badge,76,headerY+16,188,188);x.restore();resolve()};badge.onerror=resolve;badge.src='palmeiras-badge.jpg';if(badge.complete&&badge.naturalWidth)badge.onload()});
+$('complete').onclick=async()=>{if(!m||m.status==='completed')return;try{m.potm=$('potm').value||data.roster[0]?.id||null;m.status='completed';m.running=false;clearInterval(interval);interval=null;data.history.unshift(JSON.parse(JSON.stringify(m)));$('live').classList.add('hidden');$('postmatch').classList.remove('hidden');$('final-score').textContent=m.score+' – '+m.against;$('final-opponent').textContent='vs '+m.opponent+' • '+m.date;$('final-potm').textContent=pname(m.potm);try{await drawPoster();storeHistoryGraphic(0)}catch(err){console.error('Poster render failed',err);await drawPosterFallback();storeHistoryGraphic(0)}save();renderHistory()}catch(err){console.error('Complete match failed',err);save();alert('The match was saved if possible, but the summary screen failed. Your match is still in History. Please reload the app.')}};
+// ---- Full-time match graphic (Palmeiras v7) ----
+const HEAD='"PalmeirasDisplay","Avenir Next Condensed","Arial Narrow",sans-serif';
+const BODY='"Avenir Next Condensed","Roboto Condensed","Arial Narrow",Arial,sans-serif';
+let assetsPromise=null;
+// Load the badge and headline font once; the graphic still draws if either fails.
+function loadAssets(){
+  if(assetsPromise)return assetsPromise;
+  const badge=new Promise(resolve=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>resolve(null);img.src='palmeiras-badge.jpg'});
+  const font=window.FontFace?new FontFace('PalmeirasDisplay','url(anton.ttf)').load().then(f=>{document.fonts.add(f);return true}).catch(()=>false):Promise.resolve(false);
+  return assetsPromise=Promise.all([badge,font]).then(([img,ok])=>{if(!img||!ok)assetsPromise=null;return img});
 }
-function storeHistoryGraphic(index){const fixture=data.history[index];if(!fixture)return false;try{fixture.graphicData=$('poster').toDataURL('image/jpeg',0.76);fixture.graphicUpdatedAt=new Date().toISOString();return true}catch(err){console.warn('Could not store match graphic',err);return false}}
+async function drawPoster(){
+  const match=m,badge=await loadAssets();
+  if(match!==m)return;
+  const goals=match.events.filter(e=>e.type==='for'),stats=new Map();
+  const stat=id=>{const k=String(id);if(!stats.has(k))stats.set(k,{id:k,name:pname(k),goals:0,assists:0});return stats.get(k)};
+  goals.forEach(e=>{if(e.scorer)stat(e.scorer).goals++;if(e.assister)stat(e.assister).assists++});
+  const entries=[...stats.values()].sort((a,b)=>b.goals-a.goals||b.assists-a.assists||a.name.localeCompare(b.name));
+  const ownGoals=goals.filter(e=>e.ownGoal).length;
+  const conceded=match.events.filter(e=>e.type==='against'&&/OWN GOAL/i.test((e.label||'')+' '+(e.detail||''))).length;
+  const ownLines=[ownGoals&&'OPPOSITION OWN GOALS  •  '+ownGoals,conceded&&'PALMEIRAS OWN GOALS CONCEDED  •  '+conceded].filter(Boolean);
+
+  // Height grows with the list, so every contributor is always shown.
+  const W=1080,n=entries.length,rowH=n>8?70:80,listTop=1056;
+  const listH=Math.max(n*rowH,120)+(ownLines.length?20+ownLines.length*40:0);
+  const H=Math.max(1350,listTop+listH+110);
+  const c=$('poster'),x=c.getContext('2d');
+  c.width=W;c.height=H;
+
+  const GOLD='#d9b45b',GOLD_LIGHT='#f7e3a1',GOLD_DARK='#9c7427',RED='#d5102f',WHITE='#fff',INK='#0b090b';
+  const path=pts=>{x.beginPath();pts.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.closePath()};
+  const shape=(pts,fill,stroke,width=3)=>{path(pts);if(fill){x.fillStyle=fill;x.fill()}if(stroke){x.strokeStyle=stroke;x.lineWidth=width;x.stroke()}};
+  const cut=(l,t,w,h,k)=>[[l+k,t],[l+w,t],[l+w,t+h-k],[l+w-k,t+h],[l,t+h],[l,t+k]];
+  const gradient=(x0,y0,x1,y1,...cols)=>{const g=x.createLinearGradient(x0,y0,x1,y1);cols.forEach((col,i)=>g.addColorStop(i/(cols.length-1),col));return g};
+  const goldFill=(x0,x1)=>gradient(x0,0,x1,0,GOLD_DARK,GOLD_LIGHT,GOLD);
+  // Text that shrinks to fit, then truncates as a last resort.
+  const text=(value,px,py,{size,max=900,min=18,font=HEAD,weight='400',color=WHITE,align='left',italic=false,space=0}={})=>{
+    let t=String(value??''),s=size;
+    x.save();
+    const set=()=>{x.font=`${weight} ${s}px ${font}`;if('letterSpacing' in x)x.letterSpacing=space+'px'};
+    set();
+    while(s>min&&x.measureText(t).width>max){s-=2;set()}
+    if(x.measureText(t).width>max){while(t.length>1&&x.measureText(t+'…').width>max)t=t.slice(0,-1);t+='…'}
+    x.fillStyle=color;x.textAlign=align;x.textBaseline='alphabetic';
+    x.translate(px,py);if(italic)x.transform(1,0,-0.16,1,0,0);
+    x.fillText(t,0,0);x.restore();
+  };
+
+  // Background: kit stripes, floodlight glow and angled light streaks.
+  x.fillStyle='#09080a';x.fillRect(0,0,W,H);
+  x.fillStyle='#1b070c';for(let i=90;i<W;i+=180)x.fillRect(i,0,90,H);
+  const glow=x.createRadialGradient(W/2,480,40,W/2,480,760);
+  glow.addColorStop(0,'rgba(213,16,47,.45)');glow.addColorStop(1,'rgba(213,16,47,0)');
+  x.fillStyle=glow;x.fillRect(0,0,W,H);
+  [[760,26,.28],[808,8,.55],[-40,14,.3],[10,5,.55]].forEach(([sx,w,a])=>{x.globalAlpha=a;shape([[sx+300,0],[sx+300+w,0],[sx+w,330],[sx,330]],RED)});
+  x.globalAlpha=1;
+  // Gold piping frame.
+  shape(cut(20,20,W-40,H-40,46),null,GOLD,4);
+  shape(cut(32,32,W-64,H-64,40),null,'rgba(217,180,91,.4)',2);
+
+  // Header.
+  if(badge){
+    x.save();x.shadowColor='rgba(217,180,91,.55)';x.shadowBlur=34;x.beginPath();x.arc(186,176,120,0,Math.PI*2);x.fillStyle=INK;x.fill();x.restore();
+    x.save();x.beginPath();x.arc(186,176,120,0,Math.PI*2);x.clip();x.drawImage(badge,66,56,240,240);x.restore();
+  }
+  text('MICKLEOVER FC JUNIORS',344,100,{size:32,max:670,font:BODY,weight:'800',color:GOLD_LIGHT,space:4});
+  text('PALMEIRAS',340,232,{size:138,max:660,italic:true,space:3});
+  const rawDate=String(match.date||'');
+  const date=/^\d{4}-\d{2}-\d{2}$/.test(rawDate)?new Date(rawDate+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'}).replace(/,/g,'').toUpperCase():rawDate;
+  text([date,match.kickoff?'KICK-OFF '+match.kickoff:''].filter(Boolean).join('   |   '),344,282,{size:28,max:670,font:BODY,weight:'700'});
+
+  // Score panel.
+  shape(cut(56,332,968,414,54),gradient(56,332,1024,746,'#ee1b3b',RED,'#6f0819'),GOLD,5);
+  x.save();path(cut(56,332,968,414,54));x.clip();
+  x.globalAlpha=.09;for(let i=0;i<1300;i+=64)shape([[i,332],[i+22,332],[i-150,746],[i-172,746]],WHITE);
+  x.restore();
+  shape(cut(70,346,940,386,46),null,GOLD_LIGHT,2);
+  const result=match.score>match.against?'VICTORY':match.score<match.against?'DEFEAT':'DRAW';
+  shape([[364,332],[740,332],[716,402],[340,402]],INK,GOLD,3);
+  text('FULL TIME  •  '+result,540,380,{size:30,max:330,font:BODY,weight:'800',color:GOLD_LIGHT,align:'center',space:3});
+  x.save();x.shadowColor='rgba(0,0,0,.45)';x.shadowOffsetX=9;x.shadowOffsetY=11;
+  text(match.score,292,640,{size:236,max:320,align:'center',italic:true});
+  text(match.against,788,640,{size:236,max:320,align:'center',italic:true});
+  x.restore();
+  text('-',540,605,{size:150,color:GOLD_LIGHT,align:'center',italic:true});
+  x.fillStyle=GOLD;x.fillRect(110,664,860,2);
+  text('PALMEIRAS',292,715,{size:42,max:390,align:'center',space:2});
+  // Long opposition names wrap onto two lines.
+  const opp=String(match.opponent||'OPPOSITION').toUpperCase(),words=opp.split(/\s+/);
+  x.save();x.font=`30px ${HEAD}`;
+  if(words.length>1&&x.measureText(opp).width>390){
+    const widest=i=>Math.max(x.measureText(words.slice(0,i).join(' ')).width,x.measureText(words.slice(i).join(' ')).width);
+    let at=1;for(let i=2;i<words.length;i++)if(widest(i)<widest(at))at=i;
+    [words.slice(0,at),words.slice(at)].forEach((line,i)=>text(line.join(' '),788,693+i*32,{size:30,min:20,max:390,align:'center',space:1}));
+  }else text(opp,788,715,{size:42,min:26,max:390,align:'center',space:1});
+  x.restore();
+
+  // Gold Player of the Match card.
+  const py=772,potmName=String(match.potm?pname(match.potm):'—').toUpperCase();
+  x.save();x.shadowColor='rgba(217,180,91,.45)';x.shadowBlur=30;
+  shape(cut(56,py,968,204,42),gradient(56,py,1024,py+204,'#a57c2c','#f9e7a9','#d7b055','#f4dc92','#9c7427'));
+  x.restore();
+  x.save();path(cut(56,py,968,204,42));x.clip();
+  x.globalAlpha=.28;shape([[640,py],[730,py],[610,py+204],[520,py+204]],WHITE);shape([[755,py],[780,py],[660,py+204],[635,py+204]],WHITE);
+  x.restore();
+  shape(cut(68,py+12,944,180,34),null,'rgba(11,9,11,.65)',2);
+  text('★  PLAYER OF THE MATCH',106,py+62,{size:30,max:640,font:BODY,weight:'800',color:INK,space:4});
+  text(potmName,104,py+165,{size:92,min:40,max:850,color:INK,italic:true,space:2});
+
+  // Contributions: one row per scorer or assister.
+  text('MATCH CONTRIBUTIONS',76,1034,{size:40,max:620,italic:true,space:2});
+  text('GOALS',808,1032,{size:24,font:BODY,weight:'800',color:GOLD_LIGHT,align:'center',space:2});
+  text('ASSISTS',944,1032,{size:24,font:BODY,weight:'800',color:GOLD_LIGHT,align:'center',space:2});
+  x.fillStyle=goldFill(56,1024);x.fillRect(56,1048,968,4);
+  entries.forEach((p,i)=>{
+    const y=listTop+6+i*rowH,h=rowH-10,best=p.id===String(match.potm),base=y+h/2;
+    shape(cut(56,y,968,h,18),best?gradient(56,0,1024,0,'rgba(217,180,91,.38)','rgba(20,16,19,.94)'):'rgba(20,16,19,.94)',best?GOLD:'rgba(217,180,91,.28)',2);
+    shape([[76,y],[160,y],[142,y+h],[58,y+h]],best?goldFill(58,160):RED);
+    text(i+1,109,base+13,{size:36,color:best?INK:WHITE,align:'center',italic:true});
+    text(p.name.toUpperCase()+(best?'  ★':''),188,base+15,{size:42,min:26,max:540,space:1});
+    [[p.goals,808,RED,WHITE],[p.assists,944,goldFill(892,996),INK]].forEach(([value,cx,fill,ink])=>{
+      if(!value)return text('–',cx,base+11,{size:32,color:'#8f8a8d',align:'center'});
+      shape([[cx-40,y+8],[cx+52,y+8],[cx+40,y+h-8],[cx-52,y+h-8]],fill);
+      text(value,cx,base+15,{size:42,max:80,color:ink,align:'center'});
+    });
+  });
+  if(!n)text(ownGoals?'No individual contributions recorded':'No Palmeiras goals recorded',540,listTop+72,{size:36,font:BODY,weight:'700',align:'center'});
+  ownLines.forEach((line,i)=>text(line,540,listTop+Math.max(n*rowH,120)+40+i*40,{size:28,max:900,font:BODY,weight:'800',color:GOLD_LIGHT,align:'center',space:2}));
+  text('MICKLEOVER FC PALMEIRAS  •  MATCHDAY',540,H-58,{size:23,font:BODY,weight:'800',color:GOLD,align:'center',space:5});
+}
+// History keeps a smaller preview copy so local storage does not fill up.
+function storeHistoryGraphic(index){
+  const fixture=data.history[index];if(!fixture)return false;
+  try{
+    const source=$('poster'),small=document.createElement('canvas');
+    small.width=720;small.height=Math.round(source.height*720/source.width);
+    small.getContext('2d').drawImage(source,0,0,small.width,small.height);
+    fixture.graphicData=small.toDataURL('image/jpeg',0.78);fixture.graphicUpdatedAt=new Date().toISOString();return true
+  }catch(err){console.warn('Could not store match graphic',err);return false}
+}
 function drawPosterFallback(){return drawPoster()}
 $('save').onclick=()=>{let a=document.createElement('a');a.download='Palmeiras-'+m.opponent.replace(/[^a-z0-9]+/gi,'-')+'-matchday.png';a.href=$('poster').toDataURL('image/png');a.click()};
 $('share').onclick=()=>{$('poster').toBlob(async blob=>{let f=new File([blob],'Palmeiras-matchday.png',{type:'image/png'});if(navigator.share&&navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f],title:'Mickleover FC Palmeiras'})}catch(e){}}else $('save').click()})};

@@ -49,3 +49,11 @@ VERSION 6 – MATCH GRAPHICS AND HISTORY
 - All periods are coach-controlled: the clock can run beyond 20/40 or 10-minute period targets. Tap END PERIOD manually; the next period clock resets to zero while match elapsed and player playing-time totals remain aggregated.
 - Existing Palmeiras squad, badge, double-sub default, single-sub option, history deletion and CSV export are retained.
 - Match data and saved images remain local to this browser/device.
+
+
+VERSION 7 – EA FC STYLE MATCH GRAPHIC
+- Same design as Santos Matchday: red/black stripes, gold piping, angled score panel, gold Player of the Match card and ranked contribution rows.
+- Every scorer and assister is shown, plus both kinds of own goal. Headline font is Anton (anton.ttf, SIL Open Font Licence).
+- History stores a smaller preview and removes the oldest previews if storage fills up.
+- Use REBUILD GRAPHIC in History to restyle past matches.
+- Upload ALL files, including anton.ttf, to the repository root. Cache bumped to palmeiras-matchday-v7.

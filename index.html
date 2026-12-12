@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07150f"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Palmeiras Matchday">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png">
+<title>Palmeiras Matchday</title>
+<style>
+:root{--bg:#07150f;--panel:#10271b;--panel2:#183525;--gold:#d8b45a;--green:#167447;--red:#a33d35;--white:#fff;--muted:#b2c3b7;--line:#31523d}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--white);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:env(safe-area-inset-top) 12px calc(18px + env(safe-area-inset-bottom));max-width:600px;margin-inline:auto}
+button,input,select{font:inherit}button{touch-action:manipulation;cursor:pointer;color:inherit}.header{display:flex;align-items:center;gap:12px;padding:12px 4px 16px}.logo{width:64px;height:64px;border-radius:50%;object-fit:cover}.club{font-size:12px;letter-spacing:3px;color:var(--gold);font-weight:900}.brand{font-size:25px;font-weight:1000;letter-spacing:1px}.subbrand{font-size:11px;color:#c6cec8;letter-spacing:2px}.nav{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--line);margin-bottom:14px}.nav button{border:0;background:none;padding:13px 3px;color:var(--muted);font-size:13px;font-weight:900;border-bottom:3px solid transparent}.nav button.active{color:#fff;border-color:var(--gold)}.panel{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:15px;margin-bottom:12px}.title{font-size:13px;font-weight:950;letter-spacing:1px;margin-bottom:12px}.muted{color:var(--muted)}.tiny{font-size:12px;color:var(--muted)}.field{width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:14px;color:#fff;min-height:50px;margin:5px 0 12px}
+.fixture-fields{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:10px;align-items:end;margin:2px 0 8px}
+.fixture-fields>div{min-width:0}.compact-field{height:44px;min-height:44px;padding:6px 7px;margin:5px 0 8px;font-size:13px;width:100%;max-width:100%;min-width:0;display:block;appearance:none;-webkit-appearance:none}
+#starting{display:grid;min-height:64px;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}.btn{border:1px solid var(--line);border-radius:13px;padding:15px 10px;min-height:56px;background:var(--panel2);font-weight:900}.primary{background:var(--gold);color:#171717;border:0}.green{background:var(--green);border:0}.red{background:var(--red);border:0}.full{width:100%}.twocol{display:grid;grid-template-columns:1fr 1fr;gap:9px}.players{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.player{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:14px 6px;min-height:55px;font-weight:850;font-size:14px}.player.on{background:var(--green);border-color:var(--green)}.player.sel{outline:3px solid var(--gold)}.scoreboard{background:#080b09;border:2px solid #9a773a;border-radius:18px;padding:17px;text-align:center}.score{font-size:55px;font-weight:1000;line-height:1.15}.clock{font-size:42px;font-weight:950;letter-spacing:3px;margin:8px 0}.goldtext{color:var(--gold)}.row{display:flex;align-items:center;justify-content:space-between;gap:10px}.event{padding:11px 0;border-bottom:1px solid var(--line);font-size:14px}.event:last-child{border:0}.hidden{display:none!important}.pill{border-radius:30px;background:var(--panel2);padding:5px 9px;font-size:11px;font-weight:900}.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.stat{background:var(--panel2);padding:12px;border-radius:12px;text-align:center}.stat strong{font-size:24px;display:block}.modal{position:fixed;inset:0;background:#000b;z-index:10;display:flex;align-items:flex-end;justify-content:center;padding:12px}.sheet{background:#1b211d;border:1px solid var(--line);border-radius:22px 22px 14px 14px;padding:20px;width:100%;max-width:580px;max-height:85vh;overflow:auto}.sheet h2{margin:0 0 15px;font-size:21px}.sheet .field{margin:5px 0 12px}.sheet button{min-height:50px}.foot{text-align:center;color:var(--muted);font-size:11px;padding:8px}.period{color:var(--gold);font-weight:900;font-size:12px;letter-spacing:1px}.poster{width:100%;border-radius:12px;border:1px solid var(--line)}.danger{color:#ffaaa3}
+</style>
+</head>
+<body>
+<header class="header"><img class="logo" src="palmeiras-badge.jpg"><div style="flex:1"><div class="club">MICKLEOVER FC</div><div class="brand">PALMEIRAS</div><div class="subbrand">MATCHDAY MANAGER</div></div><div class="goldtext" style="font-weight:950;font-size:12px">26/27</div></header>
+<nav class="nav"><button class="active" data-view="match">MATCHDAY</button><button data-view="squad">SQUAD</button><button data-view="history">HISTORY</button></nav>
+<main>
+<section id="match-view">
+<div id="setup" class="panel">
+<div class="title">NEW MATCH</div><label class="tiny">OPPOSITION</label><input id="opponent" class="field" placeholder="Enter team name">
+<div class="fixture-fields"><div><label class="tiny" for="match-date">MATCH DATE</label><input id="match-date" type="date" class="field compact-field"></div><div><label class="tiny" for="kickoff-time">KICK-OFF</label><input id="kickoff-time" type="time" class="field compact-field"></div></div>
+<label class="tiny">MATCH FORMAT</label><div class="twocol"><button class="btn format primary" data-format="2">2 × 20 MINS</button><button class="btn format" data-format="4">4 × 10 MINS</button></div>
+<p class="tiny">Choose your starting goalkeeper and four outfield players. The goalkeeper can be substituted during the match.</p><div class="title" style="margin-top:18px">STARTING GOALKEEPER</div><div id="starting-keeper" class="players"></div>
+<div class="title" style="margin-top:18px">STARTING FOUR OUTFIELD</div><div id="starting" class="players"></div>
+<button id="kickoff" class="btn primary full" style="margin-top:15px">KICK OFF →</button>
+</div>
+<div id="live" class="hidden">
+<div class="scoreboard">
+<div class="row"><span class="period" id="period-label">FIRST HALF</span><span class="pill" id="match-state">READY</span></div>
+<div class="tiny" id="opp-name" style="margin-top:12px">OPPOSITION</div>
+<div class="row" style="justify-content:center;gap:30px;margin:8px 0"><div style="min-width:0;flex:1"><div class="goldtext" style="font-size:12px;font-weight:950">PALMEIRAS</div><div id="score-for" class="score">0</div></div><div style="font-size:24px;color:#667">–</div><div style="min-width:0;flex:1"><div id="score-opponent" class="goldtext" style="font-size:12px;font-weight:950;overflow-wrap:anywhere">OPPOSITION</div><div id="score-against" class="score">0</div></div></div>
+<div id="clock" class="clock">00:00</div><div class="tiny">MATCH ELAPSED / 40:00</div>
+<div class="twocol" style="margin-top:18px"><button id="clock-btn" class="btn primary">▶ START CLOCK</button><button id="end-period" class="btn red">END PERIOD</button></div><button id="next-period" class="btn full hidden" style="margin-top:9px">NEXT PERIOD →</button>
+</div>
+<div class="twocol"><button id="goal-for" class="btn green">⚽ PALMEIRAS GOAL +</button><button id="goal-against" class="btn red">OPPOSITION GOAL +</button></div>
+<div class="panel" style="margin-top:14px"><div class="row"><div class="title">ON THE PITCH</div><span class="pill">5 / 5</span></div><div id="on-pitch" class="players"></div><div class="twocol" style="margin-top:14px"><button id="subs" class="btn">↔ SUBSTITUTIONS</button><span class="pill" style="display:flex;align-items:center;justify-content:center">LIVE PLAYING TIME ↓</span></div></div>
+<div class="panel"><div class="title">PLAYER PLAYING TIME</div><div id="live-playing-time"></div></div>
+<div class="panel"><div class="row"><div class="title">MATCH EVENTS</div><button id="undo" class="tiny">UNDO LAST</button></div><div id="events" class="muted tiny">No events yet.</div></div>
+<div id="finish-box" class="panel hidden"><div class="title">FULL TIME</div><label class="tiny">PLAYER OF THE MATCH</label><select id="potm" class="field"></select><button id="complete" class="btn primary full">🏆 COMPLETE MATCH & CREATE GRAPHIC</button></div>
+</div>
+<div id="postmatch" class="hidden">
+<div class="panel" style="text-align:center"><div class="title goldtext">FULL TIME</div><div id="final-score" class="score"></div><div id="final-opponent" class="muted"></div><div class="goldtext" style="font-weight:950;margin-top:15px">🏆 PLAYER OF THE MATCH</div><div id="final-potm" style="font-size:22px;font-weight:950;margin-top:5px"></div></div>
+<div class="panel"><div class="title">MATCHDAY GRAPHIC</div><canvas id="poster" class="poster" width="1080" height="1500"></canvas><div class="twocol" style="margin-top:12px"><button id="share" class="btn primary">↗ SHARE / SAVE PHOTO</button><button id="save" class="btn">↓ SAVE IMAGE</button></div></div><button id="new-match" class="btn full">+ NEW FIXTURE</button>
+</div>
+</section>
+<section id="squad-view" class="hidden"><div class="panel"><div class="title">SQUAD MANAGEMENT</div><p class="tiny">Add stand-ins as needed. Lane is the suggested starting goalkeeper, but any squad player can play in goal. Squad changes stay on this iPhone.</p><div id="roster"></div><div class="row" style="margin-top:12px"><input id="new-name" class="field" style="margin:0" placeholder="New player name"><button id="add-player" class="btn primary">ADD +</button></div></div></section>
+<section id="history-view" class="hidden"><div class="panel"><div class="row"><div class="title">MATCH HISTORY</div><button id="export" class="tiny">EXPORT CSV</button></div><div id="history" class="tiny">No completed matches yet.</div></div></section>
+</main><div class="foot">MICKLEOVER FC PALMEIRAS • MATCHDAY MANAGER</div>
+<div id="modal" class="modal hidden"><div class="sheet"><div class="row"><h2 id="modal-title">ACTION</h2><button id="close-modal" class="btn" style="min-height:40px;padding:7px 12px">✕</button></div><div id="modal-body"></div></div></div>
+<script src="app.js"></script>
+</body></html>

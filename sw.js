@@ -1,4 +1,4 @@
-const CACHE='palmeiras-matchday-v7';
+const CACHE='palmeiras-matchday-v8';
 const FILES=['./','./index.html','./app.js','./manifest.webmanifest','./palmeiras-badge.jpg','./anton.ttf','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',event=>{
   event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(FILES)));

@@ -57,3 +57,9 @@ VERSION 7 – EA FC STYLE MATCH GRAPHIC
 - History stores a smaller preview and removes the oldest previews if storage fills up.
 - Use REBUILD GRAPHIC in History to restyle past matches.
 - Upload ALL files, including anton.ttf, to the repository root. Cache bumped to palmeiras-matchday-v7.
+
+VERSION 8
+- The live match is saved continuously and restored after a crash or restart. New DISCARD MATCH button.
+- Own goals are no longer listed on the match graphic (they still count in the score).
+- Rebuild Graphic is blocked while a match is in progress.
+- Cache bumped to palmeiras-matchday-v8.

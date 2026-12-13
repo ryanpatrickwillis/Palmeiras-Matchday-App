@@ -39,7 +39,7 @@ const historyName=(fixture,id)=>fixture?.playerNames?.[String(id)]||data.roster.
 const mmss=s=>{s=Math.max(0,Math.floor(s));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
 const periodCount=()=>m.format,periodLength=()=>2400/periodCount();
 function showModal(title,html){$('modal-title').textContent=title;$('modal-body').innerHTML=html;$('modal').classList.remove('hidden')}
-function closeModal(){$('modal').classList.add('hidden')}
+function closeModal(){document.activeElement?.blur();$('modal').classList.add('hidden')}
 $('close-modal').onclick=closeModal;
 function renderStarting(){
   const available=data.roster;
@@ -52,12 +52,12 @@ function renderStarting(){
   $('starting').querySelectorAll('[data-start]').forEach(b=>b.onclick=()=>{let id=b.dataset.start;if(starters.includes(id))starters=starters.filter(x=>x!==id);else if(starters.length<4)starters.push(id);renderStarting()});
 }
 document.querySelectorAll('.format').forEach(b=>b.onclick=()=>{format=+b.dataset.format;document.querySelectorAll('.format').forEach(x=>x.classList.toggle('primary',x===b))});
-$('kickoff').onclick=()=>{if(starters.length!==4||!startingKeeperId||starters.includes(startingKeeperId)){renderStarting();return alert('Choose one goalkeeper and exactly four outfield starters.');}m={opponent:$('opponent').value.trim()||'Opposition',date:$('match-date').value||today(),kickoff:$('kickoff-time').value||'',format,period:1,periodElapsed:0,periodEnded:false,totalElapsed:0,running:false,lastTick:null,seconds:Object.fromEntries(data.roster.map(p=>[p.id,0])),playerNames:Object.fromEntries(data.roster.map(p=>[String(p.id),p.name])),matchId:'palmeiras-'+Date.now()+'-'+Math.random().toString(36).slice(2,8),keeperId:startingKeeperId,active:[startingKeeperId,...starters],score:0,against:0,events:[],status:'live',potm:null};$('setup').classList.add('hidden');$('live').classList.remove('hidden');renderLive();};
+$('kickoff').onclick=()=>{document.activeElement?.blur();if(starters.length!==4||!startingKeeperId||starters.includes(startingKeeperId)){renderStarting();return alert('Choose one goalkeeper and exactly four outfield starters.');}m={opponent:$('opponent').value.trim()||'Opposition',date:$('match-date').value||today(),kickoff:$('kickoff-time').value||'',format,period:1,periodElapsed:0,periodEnded:false,totalElapsed:0,running:false,lastTick:null,seconds:Object.fromEntries(data.roster.map(p=>[p.id,0])),playerNames:Object.fromEntries(data.roster.map(p=>[String(p.id),p.name])),matchId:'palmeiras-'+Date.now()+'-'+Math.random().toString(36).slice(2,8),keeperId:startingKeeperId,active:[startingKeeperId,...starters],score:0,against:0,events:[],status:'live',potm:null};$('setup').classList.add('hidden');$('live').classList.remove('hidden');renderLive();};
 function flushClock(){if(!m?.running||!m.lastTick)return;let now=Date.now(),delta=Math.max(0,(now-m.lastTick)/1000);m.periodElapsed+=delta;m.totalElapsed+=delta;m.active.forEach(id=>m.seconds[id]=(m.seconds[id]||0)+delta);m.lastTick=now;
   // The coach controls every period whistle. Never auto-stop or clamp the clock:
   // period time may run over, while total elapsed and each player's time keep accumulating.
 }
-function renderLive(){if(!m)return;flushClock();$('score-opponent').textContent=m.opponent.toUpperCase();$('score-for').textContent=m.score;$('score-against').textContent=m.against;$('clock').textContent=mmss(m.periodElapsed);$('period-label').textContent=m.format===2?(m.period===1?'FIRST HALF':'SECOND HALF'):['','FIRST QUARTER','SECOND QUARTER','THIRD QUARTER','FOURTH QUARTER'][m.period];$('match-state').textContent=m.status==='ended'?'FULL TIME':m.running?'LIVE':'PAUSED';$('clock-btn').textContent=m.running?'Ⅱ PAUSE':'▶ START CLOCK';$('clock-btn').disabled=m.status==='ended';$('next-period').classList.toggle('hidden',m.running||m.status==='ended'||!m.periodEnded);$('end-period').classList.toggle('hidden',m.status==='ended'||!!m.periodEnded);$('end-period').textContent=m.format===2?(m.period===1?'END FIRST HALF':'END FULL TIME'):['','END Q1','END HALF TIME','END Q3','END FULL TIME'][m.period];$('on-pitch').innerHTML=m.active.map(id=>`<div class="player on">${id===m.keeperId?'🧤 ':''}${esc(pname(id))}</div>`).join('');$('live-playing-time').innerHTML=data.roster.map(p=>`<div class="row event"><span>${p.id===m.keeperId?'🧤 ':''}${esc(p.name)}${m.active.includes(p.id)?' <span class="goldtext">• ON PITCH</span>':''}</span><b>${mmss(m.seconds[p.id]||0)}</b></div>`).join('');$('events').innerHTML=m.events.length?m.events.slice().reverse().map(e=>`<div class="event"><b>${esc(e.label)}</b><div class="muted">${mmss(e.time)} • ${esc(e.detail||'')}</div></div>`).join(''):'No events yet.';$('finish-box').classList.toggle('hidden',m.status!=='ended');if(m.status==='ended'){$('potm').innerHTML=data.roster.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}}
+function renderLive(){if(!m)return;flushClock();saveLive();$('score-opponent').textContent=m.opponent.toUpperCase();$('score-for').textContent=m.score;$('score-against').textContent=m.against;$('clock').textContent=mmss(m.periodElapsed);$('period-label').textContent=m.format===2?(m.period===1?'FIRST HALF':'SECOND HALF'):['','FIRST QUARTER','SECOND QUARTER','THIRD QUARTER','FOURTH QUARTER'][m.period];$('match-state').textContent=m.status==='ended'?'FULL TIME':m.running?'LIVE':'PAUSED';$('clock-btn').textContent=m.running?'Ⅱ PAUSE':'▶ START CLOCK';$('clock-btn').disabled=m.status==='ended';$('next-period').classList.toggle('hidden',m.running||m.status==='ended'||!m.periodEnded);$('end-period').classList.toggle('hidden',m.status==='ended'||!!m.periodEnded);$('end-period').textContent=m.format===2?(m.period===1?'END FIRST HALF':'END FULL TIME'):['','END Q1','END HALF TIME','END Q3','END FULL TIME'][m.period];$('on-pitch').innerHTML=m.active.map(id=>`<div class="player on">${id===m.keeperId?'🧤 ':''}${esc(pname(id))}</div>`).join('');$('live-playing-time').innerHTML=data.roster.map(p=>`<div class="row event"><span>${p.id===m.keeperId?'🧤 ':''}${esc(p.name)}${m.active.includes(p.id)?' <span class="goldtext">• ON PITCH</span>':''}</span><b>${mmss(m.seconds[p.id]||0)}</b></div>`).join('');$('events').innerHTML=m.events.length?m.events.slice().reverse().map(e=>`<div class="event"><b>${esc(e.label)}</b><div class="muted">${mmss(e.time)} • ${esc(e.detail||'')}</div></div>`).join(''):'No events yet.';$('finish-box').classList.toggle('hidden',m.status!=='ended');if(m.status==='ended'){$('potm').innerHTML=data.roster.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}}
 function startPause(){if(m.status==='ended')return;if(m.running){flushClock();m.running=false;m.lastTick=null;clearInterval(interval);interval=null}else{m.running=true;m.lastTick=Date.now();interval=setInterval(()=>{renderLive()},250)}renderLive()}
 $('clock-btn').onclick=startPause;
 $('end-period').onclick=()=>{if(!m||m.status==='ended'||m.periodEnded)return;flushClock();m.running=false;m.lastTick=null;clearInterval(interval);interval=null;m.periodEnded=true;if(m.period===periodCount())m.status='ended';renderLive()};
@@ -107,7 +107,7 @@ $('subs').onclick=()=>{
   draw();
 };
 $('undo').onclick=()=>{if(!m.events.length)return;let e=m.events.pop();if(e.type==='for')m.score=Math.max(0,m.score-1);if(e.type==='against')m.against=Math.max(0,m.against-1);if(e.type==='sub'){m.active=e.before;m.keeperId=e.beforeKeeper||m.keeperId;}renderLive()};
-$('complete').onclick=async()=>{if(!m||m.status==='completed')return;try{m.potm=$('potm').value||data.roster[0]?.id||null;m.status='completed';m.running=false;clearInterval(interval);interval=null;data.history.unshift(JSON.parse(JSON.stringify(m)));$('live').classList.add('hidden');$('postmatch').classList.remove('hidden');$('final-score').textContent=m.score+' – '+m.against;$('final-opponent').textContent='vs '+m.opponent+' • '+m.date;$('final-potm').textContent=pname(m.potm);try{await drawPoster();storeHistoryGraphic(0)}catch(err){console.error('Poster render failed',err);await drawPosterFallback();storeHistoryGraphic(0)}save();renderHistory()}catch(err){console.error('Complete match failed',err);save();alert('The match was saved if possible, but the summary screen failed. Your match is still in History. Please reload the app.')}};
+$('complete').onclick=async()=>{if(!m||m.status==='completed')return;try{m.potm=$('potm').value||data.roster[0]?.id||null;m.status='completed';m.running=false;clearInterval(interval);interval=null;data.history.unshift(JSON.parse(JSON.stringify(m)));save();if(data.history[0]?.matchId===m.matchId)clearLive();$('live').classList.add('hidden');$('postmatch').classList.remove('hidden');$('final-score').textContent=m.score+' – '+m.against;$('final-opponent').textContent='vs '+m.opponent+' • '+m.date;$('final-potm').textContent=pname(m.potm);try{await drawPoster();storeHistoryGraphic(0)}catch(err){console.error('Poster render failed',err);await drawPosterFallback();storeHistoryGraphic(0)}save();renderHistory()}catch(err){console.error('Complete match failed',err);save();alert('The match was saved if possible, but the summary screen failed. Your match is still in History. Please reload the app.')}};
 // ---- Full-time match graphic (Palmeiras v7) ----
 const HEAD='"PalmeirasDisplay","Avenir Next Condensed","Arial Narrow",sans-serif';
 const BODY='"Avenir Next Condensed","Roboto Condensed","Arial Narrow",Arial,sans-serif';
@@ -126,13 +126,10 @@ async function drawPoster(){
   const stat=id=>{const k=String(id);if(!stats.has(k))stats.set(k,{id:k,name:pname(k),goals:0,assists:0});return stats.get(k)};
   goals.forEach(e=>{if(e.scorer)stat(e.scorer).goals++;if(e.assister)stat(e.assister).assists++});
   const entries=[...stats.values()].sort((a,b)=>b.goals-a.goals||b.assists-a.assists||a.name.localeCompare(b.name));
-  const ownGoals=goals.filter(e=>e.ownGoal).length;
-  const conceded=match.events.filter(e=>e.type==='against'&&/OWN GOAL/i.test((e.label||'')+' '+(e.detail||''))).length;
-  const ownLines=[ownGoals&&'OPPOSITION OWN GOALS  •  '+ownGoals,conceded&&'PALMEIRAS OWN GOALS CONCEDED  •  '+conceded].filter(Boolean);
 
   // Height grows with the list, so every contributor is always shown.
   const W=1080,n=entries.length,rowH=n>8?70:80,listTop=1056;
-  const listH=Math.max(n*rowH,120)+(ownLines.length?20+ownLines.length*40:0);
+  const listH=Math.max(n*rowH,120);
   const H=Math.max(1350,listTop+listH+110);
   const c=$('poster'),x=c.getContext('2d');
   c.width=W;c.height=H;
@@ -234,8 +231,7 @@ async function drawPoster(){
       text(value,cx,base+15,{size:42,max:80,color:ink,align:'center'});
     });
   });
-  if(!n)text(ownGoals?'No individual contributions recorded':'No Palmeiras goals recorded',540,listTop+72,{size:36,font:BODY,weight:'700',align:'center'});
-  ownLines.forEach((line,i)=>text(line,540,listTop+Math.max(n*rowH,120)+40+i*40,{size:28,max:900,font:BODY,weight:'800',color:GOLD_LIGHT,align:'center',space:2}));
+  if(!n)text(match.score?'No individual contributions recorded':'No Palmeiras goals recorded',540,listTop+72,{size:36,font:BODY,weight:'700',align:'center'});
   text('MICKLEOVER FC PALMEIRAS  •  MATCHDAY',540,H-58,{size:23,font:BODY,weight:'800',color:GOLD,align:'center',space:5});
 }
 // History keeps a smaller preview copy so local storage does not fill up.
@@ -269,6 +265,7 @@ function renderHistory(){
       </div>
     </div>`).join(''):'No completed matches yet.';
   $('history').querySelectorAll('[data-rebuild-history]').forEach(b=>b.onclick=async()=>{
+    if(m&&m.status!=='completed')return alert('Finish or discard the current match before rebuilding a graphic.');
     const index=Number(b.dataset.rebuildHistory),fixture=data.history[index];if(!fixture)return;
     m=JSON.parse(JSON.stringify(fixture));if(!m.playerNames)m.playerNames=Object.fromEntries(data.roster.map(p=>[String(p.id),p.name]));
     $('setup').classList.add('hidden');$('live').classList.add('hidden');$('postmatch').classList.remove('hidden');
@@ -280,6 +277,35 @@ function renderHistory(){
   $('history').querySelectorAll('[data-delete-history]').forEach(b=>b.onclick=()=>{const i=Number(b.dataset.deleteHistory),fixture=data.history[i];if(!fixture)return;if(!confirm(`Delete the ${fixture.opponent} match (${fixture.score}–${fixture.against}) from history? This cannot be undone.`))return;data.history.splice(i,1);save();renderHistory()});
 }
 $('export').onclick=()=>{let rows=[['Date','Opponent','Palmeiras','Opponent score','POTM','Player','Minutes','Goals','Assists']];data.history.forEach(h=>data.roster.forEach(p=>rows.push([h.date,h.opponent,h.score,h.against,pname(h.potm),p.name,Math.round((h.seconds[p.id]||0)/60),h.events.filter(e=>e.type==='for'&&e.scorer===p.id).length,h.events.filter(e=>e.type==='for'&&e.assister===p.id).length])));let csv=rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\n'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='Palmeiras-match-history.csv';a.click();URL.revokeObjectURL(a.href)};
+// ---- Live match autosave: survives a crash, restart or closed app ----
+const LIVE_KEY='palmeiras-matchday-live-v1';
+function saveLive(){
+  if(!m||m.status==='completed')return;
+  try{localStorage.setItem(LIVE_KEY,JSON.stringify({match:m,savedAt:Date.now()}))}catch(e){console.warn('Could not autosave the match',e)}
+}
+function clearLive(){try{localStorage.removeItem(LIVE_KEY)}catch(e){}}
+function restoreLive(){
+  let saved=null;
+  try{saved=JSON.parse(localStorage.getItem(LIVE_KEY))}catch(e){}
+  if(!saved?.match?.matchId)return;
+  if(data.history.some(h=>h.matchId===saved.match.matchId))return clearLive();
+  m=saved.match;
+  // A running clock keeps counting while the app is closed, unless the save is over 3 hours old.
+  if(Date.now()-saved.savedAt>3*60*60*1000){m.running=false;m.lastTick=null}
+  $('setup').classList.add('hidden');$('live').classList.remove('hidden');
+  if(m.running)interval=setInterval(renderLive,250);
+  renderLive();
+}
+window.addEventListener('pagehide',()=>{flushClock();saveLive()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){flushClock();saveLive()}});
+const discard=document.createElement('button');
+discard.className='btn full danger';discard.textContent='DISCARD MATCH';discard.style.marginBottom='13px';
+discard.onclick=()=>{
+  if(!confirm('Discard this match? The score and playing time will be lost.'))return;
+  clearInterval(interval);interval=null;m=null;clearLive();
+  $('live').classList.add('hidden');$('setup').classList.remove('hidden');renderStarting();window.scrollTo(0,0);
+};
+$('live').appendChild(discard);
 function initNavigation(){
   document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{
     document.querySelectorAll('[data-view]').forEach(x=>x.classList.toggle('active',x===b));
@@ -294,6 +320,7 @@ function initApp(){
   renderStarting();
   renderRoster();
   renderHistory();
+  restoreLive();
   const date=$('match-date');
   if(date&&!date.value){const now=new Date();date.value=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');}
   if('serviceWorker'in navigator&&location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(err=>console.warn('Offline cache unavailable',err)));
